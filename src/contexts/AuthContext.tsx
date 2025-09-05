@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useAccount } from 'wagmi';
 import { supabase } from '../lib/supabase';
+import { getFarcasterUserFromAddress } from '../lib/farcaster';
 
 interface User {
   id: string;
@@ -51,9 +52,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (existingUser) {
         setUser(existingUser);
       } else {
+        // Try to get Farcaster profile
+        let fid: string | undefined;
+        try {
+          const farcasterProfile = await getFarcasterUserFromAddress(userAddress);
+          if (farcasterProfile) {
+            fid = farcasterProfile.fid.toString();
+          }
+        } catch (error) {
+          console.log('No Farcaster profile found for address:', userAddress);
+        }
+
         // Create new user
         const newUser = {
           address: userAddress.toLowerCase(),
+          fid,
           onboarded: false,
           subscriptionStatus: 'free' as const,
         };

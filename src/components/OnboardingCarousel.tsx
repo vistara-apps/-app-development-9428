@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Brain, Shield, Sparkles, CheckCircle } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 
 interface OnboardingCarouselProps {
   onComplete: () => void;
