@@ -1,19 +1,40 @@
+import { useState, useEffect } from 'react';
 import { useDream } from '../contexts/DreamContext';
 import { useAuth } from '../hooks/useAuth';
 import { InsightCard } from './InsightCard';
+import { getUserUsageStats, UsageStats } from '../lib/subscription';
 import { 
   Calendar, 
   TrendingUp, 
   Brain, 
   Moon,
   Star,
-  Zap
+  Zap,
+  Crown,
+  Shield
 } from 'lucide-react';
 import { format, subDays, isAfter } from 'date-fns';
 
 export function Dashboard() {
   const { dreams } = useDream();
   const { user } = useAuth();
+  const [usageStats, setUsageStats] = useState<UsageStats | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      loadUsageStats();
+    }
+  }, [user]);
+
+  const loadUsageStats = async () => {
+    if (!user) return;
+    try {
+      const stats = await getUserUsageStats(user.id);
+      setUsageStats(stats);
+    } catch (error) {
+      console.error('Error loading usage stats:', error);
+    }
+  };
 
   // Calculate statistics
   const totalDreams = dreams.length;
@@ -66,12 +87,73 @@ export function Dashboard() {
           subtitle="Analysis complete"
         />
         <StatCard
-          icon={<TrendingUp className="w-6 h-6 text-primary" />}
-          title="Insights"
-          value="12"
-          subtitle="Patterns found"
+          icon={usageStats?.subscriptionTier === 'premium' ? 
+            <Crown className="w-6 h-6 text-accent" /> : 
+            <Shield className="w-6 h-6 text-text-secondary" />
+          }
+          title="Plan"
+          value={usageStats?.subscriptionTier === 'premium' ? 'Premium' : 'Free'}
+          subtitle={usageStats?.subscriptionTier === 'premium' ? 'Unlimited access' : 'Limited features'}
         />
       </div>
+
+      {/* Usage Stats for Free Users */}
+      {usageStats && usageStats.subscriptionTier === 'free' && (
+        <div className="bg-surface rounded-lg p-6 border border-surface">
+          <h2 className="text-lg font-semibold text-text-primary mb-4 flex items-center">
+            <Shield className="w-5 h-5 text-text-secondary mr-2" />
+            Monthly Usage
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-text-secondary">Dreams</span>
+                <span className="text-text-primary">
+                  {usageStats.dreamsThisMonth} / {usageStats.limits.maxDreamsPerMonth}
+                </span>
+              </div>
+              <div className="w-full bg-bg rounded-full h-2">
+                <div 
+                  className={`h-2 rounded-full ${
+                    usageStats.canAddDream ? 'bg-primary' : 'bg-red-400'
+                  }`}
+                  style={{ 
+                    width: `${Math.min((usageStats.dreamsThisMonth / usageStats.limits.maxDreamsPerMonth) * 100, 100)}%`
+                  }}
+                />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-text-secondary">AI Interpretations</span>
+                <span className="text-text-primary">
+                  {usageStats.interpretationsThisMonth} / {usageStats.limits.maxInterpretationsPerMonth}
+                </span>
+              </div>
+              <div className="w-full bg-bg rounded-full h-2">
+                <div 
+                  className={`h-2 rounded-full ${
+                    usageStats.canRequestInterpretation ? 'bg-accent' : 'bg-red-400'
+                  }`}
+                  style={{ 
+                    width: `${Math.min((usageStats.interpretationsThisMonth / usageStats.limits.maxInterpretationsPerMonth) * 100, 100)}%`
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+          {(!usageStats.canAddDream || !usageStats.canRequestInterpretation) && (
+            <div className="mt-4 p-3 bg-primary/10 rounded-lg border border-primary/20">
+              <p className="text-sm text-text-secondary">
+                You're approaching your monthly limits. 
+                <a href="#" className="text-primary hover:text-primary/80 ml-1">
+                  Upgrade to Premium
+                </a> for unlimited access.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Insights Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

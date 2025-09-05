@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useDream } from '../contexts/DreamContext';
+import { useAuth } from '../hooks/useAuth';
 import { interpretDream } from '../lib/openai';
+import { uploadEncryptedDream } from '../lib/pinata';
+import { validateSubscriptionAccess } from '../lib/subscription';
 import { 
   Save, 
   Brain, 
@@ -8,7 +11,9 @@ import {
   Tag,
   Heart,
   Link,
-  Loader2
+  Loader2,
+  Shield,
+  Cloud
 } from 'lucide-react';
 
 interface DreamEntryFormProps {
@@ -31,8 +36,10 @@ export function DreamEntryForm({ onSave }: DreamEntryFormProps) {
   const [newEmotion, setNewEmotion] = useState('');
   const [newTag, setNewTag] = useState('');
   const [newEvent, setNewEvent] = useState('');
+  const [useIPFS, setUseIPFS] = useState(false);
 
   const { addDream } = useDream();
+  const { user } = useAuth();
 
   const handleSave = async () => {
     if (!formData.title.trim() || !formData.rawText.trim()) {
@@ -40,11 +47,42 @@ export function DreamEntryForm({ onSave }: DreamEntryFormProps) {
       return;
     }
 
+    if (!user) {
+      alert('Please connect your wallet first');
+      return;
+    }
+
+    // Check subscription limits
+    const canAdd = await validateSubscriptionAccess(user.id, 'add_dream');
+    if (!canAdd.allowed) {
+      alert(canAdd.reason);
+      return;
+    }
+
     setIsLoading(true);
     try {
+      let ipfsHash: string | undefined;
+      
+      // Upload to IPFS if enabled and user has access
+      if (useIPFS) {
+        const ipfsAccess = await validateSubscriptionAccess(user.id, 'ipfs_storage');
+        if (ipfsAccess.allowed) {
+          try {
+            ipfsHash = await uploadEncryptedDream({
+              ...formData,
+              interpretedText: interpretation,
+            });
+          } catch (error) {
+            console.error('IPFS upload failed:', error);
+            // Continue without IPFS if upload fails
+          }
+        }
+      }
+
       await addDream({
         ...formData,
         interpretedText: interpretation,
+        ipfsHash,
       });
       onSave();
     } catch (error) {
@@ -58,6 +96,18 @@ export function DreamEntryForm({ onSave }: DreamEntryFormProps) {
   const handleInterpret = async () => {
     if (!formData.rawText.trim()) {
       alert('Please enter your dream description first');
+      return;
+    }
+
+    if (!user) {
+      alert('Please connect your wallet first');
+      return;
+    }
+
+    // Check subscription limits for interpretations
+    const canInterpret = await validateSubscriptionAccess(user.id, 'request_interpretation');
+    if (!canInterpret.allowed) {
+      alert(canInterpret.reason);
       return;
     }
 
@@ -308,6 +358,37 @@ export function DreamEntryForm({ onSave }: DreamEntryFormProps) {
                   {event} ×
                 </span>
               ))}
+            </div>
+          )}
+        </div>
+
+        {/* IPFS Storage Option */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="block text-sm font-medium text-text-primary flex items-center">
+              <Shield className="w-4 h-4 mr-2" />
+              Enhanced Privacy
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="useIPFS"
+                checked={useIPFS}
+                onChange={(e) => setUseIPFS(e.target.checked)}
+                className="rounded border-surface bg-surface text-primary focus:ring-primary"
+              />
+              <label htmlFor="useIPFS" className="text-sm text-text-secondary flex items-center gap-1">
+                <Cloud className="w-4 h-4" />
+                Store on IPFS
+              </label>
+            </div>
+          </div>
+          {useIPFS && (
+            <div className="bg-surface/50 rounded-md p-3 border border-surface">
+              <p className="text-xs text-text-secondary">
+                🔒 Your dream will be encrypted client-side and stored on IPFS for maximum privacy and decentralization. 
+                This feature requires a Premium subscription.
+              </p>
             </div>
           )}
         </div>

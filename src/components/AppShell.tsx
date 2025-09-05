@@ -4,8 +4,10 @@ import { Dashboard } from './Dashboard';
 import { DreamEntryForm } from './DreamEntryForm';
 import { DreamList } from './DreamList';
 import { ProfileSettings } from './ProfileSettings';
+import { PatternInsights } from './PatternInsights';
+import { SubscriptionManager } from './SubscriptionManager';
 
-type View = 'dashboard' | 'new-dream' | 'dreams' | 'settings';
+type View = 'dashboard' | 'new-dream' | 'dreams' | 'insights' | 'subscription' | 'settings';
 
 export function AppShell() {
   const [currentView, setCurrentView] = useState<View>('dashboard');
@@ -18,6 +20,10 @@ export function AppShell() {
         return <DreamEntryForm onSave={() => setCurrentView('dreams')} />;
       case 'dreams':
         return <DreamList />;
+      case 'insights':
+        return <PatternInsights />;
+      case 'subscription':
+        return <SubscriptionManager />;
       case 'settings':
         return <ProfileSettings />;
       default:

@@ -8,7 +8,9 @@ import {
   Moon, 
   Star,
   Menu,
-  X
+  X,
+  Brain,
+  Crown
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -20,6 +22,8 @@ const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: Home },
   { id: 'new-dream', label: 'New Dream', icon: Plus },
   { id: 'dreams', label: 'My Dreams', icon: BookOpen },
+  { id: 'insights', label: 'Pattern Insights', icon: Brain },
+  { id: 'subscription', label: 'Subscription', icon: Crown },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
