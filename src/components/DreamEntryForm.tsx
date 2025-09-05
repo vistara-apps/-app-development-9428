@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDream } from '../contexts/DreamContext';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { interpretDream } from '../lib/openai';
 import { uploadEncryptedDream } from '../lib/pinata';
 import { validateSubscriptionAccess } from '../lib/subscription';

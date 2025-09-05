@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useDream } from '../contexts/DreamContext';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { 
   generatePatternInsights, 
   generateAIPatternAnalysis,

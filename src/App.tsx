@@ -5,7 +5,7 @@ import { LandingPage } from './components/LandingPage';
 import { OnboardingCarousel } from './components/OnboardingCarousel';
 import { DreamProvider } from './contexts/DreamContext';
 import { AuthProvider } from './contexts/AuthContext';
-import { useAuth } from './hooks/useAuth';
+import { useAuth } from './contexts/AuthContext';
 
 function AppContent() {
   const { isConnected } = useAccount();

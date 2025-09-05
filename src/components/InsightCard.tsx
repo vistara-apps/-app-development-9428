@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { usePaymentContext } from '../hooks/usePaymentContext';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import { 
   TrendingUp, 
   Zap, 
